@@ -1,108 +1,166 @@
-"""From-scratch 2D rasterization algorithms (Bresenham & Midpoint)."""
+"""
+From-scratch 2D rasterization algorithms (IT311 Computer Graphics):
+- Midpoint / Bresenham Line Algorithm (all slopes and directions)
+- Bresenham (Midpoint) Circle Algorithm (integer version)
+- Midpoint Ellipse Algorithm (Region 1 & Region 2, integer version)
+"""
 
 
-def bresenham_line(x0, y0, x1, y1):
-    """Bresenham's Line Algorithm supporting all 8 octants."""
-    x0, y0 = int(round(x0)), int(round(y0))
-    x1, y1 = int(round(x1)), int(round(y1))
-    pixels = []
+def bresenham_line(xs, ys, xe, ye):
+    """
+    Midpoint Line Drawing Algorithm (integer version).
+    Uses |dx| and |dy| with step directions so the exact lecture formulas
+    work for all slopes and line directions (all 8 octants).
+    """
+    xs, ys = int(round(xs)), int(round(ys))
+    xe, ye = int(round(xe)), int(round(ye))
 
-    dx = abs(x1 - x0)
-    dy = abs(y1 - y0)
-    sx = 1 if x0 < x1 else -1
-    sy = 1 if y0 < y1 else -1
-    err = dx - dy
+    # Magnitudes of delta x and delta y, plus direction of movement (+1 or -1)
+    dx = abs(xe - xs)
+    dy = abs(ye - ys)
+    step_x = 1 if xe >= xs else -1
+    step_y = 1 if ye >= ys else -1
 
-    while True:
-        pixels.append((x0, y0))
-        if x0 == x1 and y0 == y1:
-            break
-        e2 = 2 * err
-        if e2 > -dy:
-            err -= dy
-            x0 += sx
-        if e2 < dx:
-            err += dx
-            y0 += sy
+    x, y = xs, ys
+    pixels = [(x, y)]  # DrawPixel(x, y)
+
+    # Case 1: |slope| <= 1  ->  drive on x
+    if dx >= dy:
+        # Initial d = dx - 2*dy (multiplied by 2 to avoid 1/2)
+        d = dx - 2 * dy
+        change1 = 2 * (dx - dy)  # Used when d < 0 (y moves)
+        change2 = -2 * dy        # Used when d >= 0 (y stays)
+
+        while x != xe:
+            if d < 0:
+                d = d + change1
+                y = y + step_y
+            else:
+                d = d + change2
+            x = x + step_x
+            pixels.append((x, y))  # DrawPixel(x, y)
+
+    # Case 2: |slope| > 1  ->  drive on y
+    else:
+        # Initial d = 2*dx - dy (multiplied by 2 to avoid 1/2)
+        d = 2 * dx - dy
+        change1 = 2 * (dx - dy)  # Used when d > 0 (x moves)
+        change2 = 2 * dx         # Used when d <= 0 (x stays)
+
+        while y != ye:
+            if d > 0:
+                d = d + change1
+                x = x + step_x
+            else:
+                d = d + change2
+            y = y + step_y
+            pixels.append((x, y))  # DrawPixel(x, y)
+
     return pixels
 
 
-def midpoint_circle(cx, cy, r):
-    """Midpoint Circle Algorithm using 8-way symmetry."""
-    cx, cy, r = int(round(cx)), int(round(cy)), int(round(abs(r)))
-    if r == 0:
+def midpoint_circle(cx, cy, R):
+    """
+    Bresenham (Midpoint) Circle Algorithm (integer version).
+    Computes the first octant from (0, R) and mirrors to all 8 octants.
+    """
+    cx, cy = int(round(cx)), int(round(cy))
+    R = int(round(abs(R)))
+    if R == 0:
         return [(cx, cy)]
 
     pixels = []
-    x, y = 0, r
-    p = 1 - r
+    x = 0
+    y = R
+
+    # Initial decision value: 5/4 - R -> drop 1/4 for pure integer math
+    d = 1 - R
 
     while x <= y:
+        # Plot all 8 symmetric points around center (cx, cy)
         pixels.extend([
             (cx + x, cy + y), (cx - x, cy + y),
             (cx + x, cy - y), (cx - x, cy - y),
             (cx + y, cy + x), (cx - y, cy + x),
             (cx + y, cy - x), (cx - y, cy - x),
         ])
-        x += 1
-        if p < 0:
-            p += 2 * x + 1
+
+        if d < 0:
+            # Midpoint inside circle -> choose E (x + 1, y)
+            d = d + 2 * x + 3
         else:
-            y -= 1
-            p += 2 * (x - y) + 1
+            # Midpoint outside/on circle -> choose SE (x + 1, y - 1)
+            d = d + 2 * (x - y) + 5
+            y = y - 1
+        x = x + 1
+
     return pixels
 
 
-def midpoint_ellipse(cx, cy, rx, ry):
-    """Midpoint Ellipse Algorithm (Region 1 and Region 2 with 4-way symmetry)."""
+def midpoint_ellipse(cx, cy, a, b):
+    """
+    Midpoint Ellipse Algorithm (integer version: D1 = 4*d1, D2 = 4*d2).
+    a = horizontal radius (rx), b = vertical radius (ry).
+    Splits the first quadrant at slope = -1 (where b^2 * x = a^2 * y)
+    and mirrors to all 4 quadrants.
+    """
     cx, cy = int(round(cx)), int(round(cy))
-    rx, ry = int(round(abs(rx))), int(round(abs(ry)))
+    a = int(round(abs(a)))
+    b = int(round(abs(b)))
 
-    if rx == 0 and ry == 0:
+    # Handle degenerate cases cleanly
+    if a == 0 and b == 0:
         return [(cx, cy)]
-    if rx == 0:
-        return bresenham_line(cx, cy - ry, cx, cy + ry)
-    if ry == 0:
-        return bresenham_line(cx - rx, cy, cx + rx, cy)
+    if a == 0:
+        return bresenham_line(cx, cy - b, cx, cy + b)
+    if b == 0:
+        return bresenham_line(cx - a, cy, cx + a, cy)
 
     pixels = []
-    rx2, ry2 = rx * rx, ry * ry
-    two_rx2, two_ry2 = 2 * rx2, 2 * ry2
+    a2 = a * a
+    b2 = b * b
 
-    def add_quadrants(px_off, py_off):
+    def draw_4_quadrants(px, py):
         pixels.extend([
-            (cx + px_off, cy + py_off), (cx - px_off, cy + py_off),
-            (cx + px_off, cy - py_off), (cx - px_off, cy - py_off),
+            (cx + px, cy + py), (cx - px, cy + py),
+            (cx + px, cy - py), (cx - px, cy - py),
         ])
 
-    # Region 1: slope > -1
-    x, y = 0, ry
-    px = 0
-    py = two_rx2 * y
-    p1 = ry2 - (rx2 * ry) + (0.25 * rx2)
+    # ------------------------------------------------------------------
+    # Region 1: slope > -1 (b^2 * x < a^2 * y) -> drive on x
+    # ------------------------------------------------------------------
+    x = 0
+    y = b
+    D1 = 4 * b2 - 4 * a2 * b + a2  # 4 * (b^2 - a^2*b + a^2/4)
 
-    while px < py:
-        add_quadrants(x, y)
-        x += 1
-        px += two_ry2
-        if p1 < 0:
-            p1 += ry2 + px
+    while b2 * x < a2 * y:
+        draw_4_quadrants(x, y)
+
+        if D1 < 0:
+            # Choose E (x + 1, y)
+            D1 = D1 + 4 * b2 * (2 * x + 3)
         else:
-            y -= 1
-            py -= two_rx2
-            p1 += ry2 + px - py
+            # Choose SE (x + 1, y - 1)
+            D1 = D1 + 4 * b2 * (2 * x + 3) + 4 * a2 * (2 - 2 * y)
+            y = y - 1
+        x = x + 1
 
-    # Region 2: slope <= -1
-    p2 = (ry2 * (x + 0.5) ** 2) + (rx2 * (y - 1) ** 2) - (rx2 * ry2)
+    # ------------------------------------------------------------------
+    # Region 2: slope <= -1 (b^2 * x >= a^2 * y) -> drive on y
+    # ------------------------------------------------------------------
+    x0, y0 = x, y  # Starting point from end of Region 1
+    D2 = b2 * (2 * x0 + 1) ** 2 + 4 * a2 * (y0 - 1) ** 2 - 4 * a2 * b2
+
     while y >= 0:
-        add_quadrants(x, y)
-        y -= 1
-        py -= two_rx2
-        if p2 > 0:
-            p2 += rx2 - py
+        draw_4_quadrants(x, y)
+
+        if D2 > 0:
+            # Midpoint outside -> choose S (x, y - 1)
+            D2 = D2 + 4 * a2 * (3 - 2 * y)
         else:
-            x += 1
-            px += two_ry2
-            p2 += rx2 - py + px
+            # Midpoint inside/on -> choose SE (x + 1, y - 1)
+            D2 = D2 + 4 * b2 * (2 * x + 2) + 4 * a2 * (3 - 2 * y)
+            x = x + 1
+        y = y - 1
 
     return pixels
