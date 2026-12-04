@@ -1,6 +1,6 @@
 """
-From-scratch 2D rasterization algorithms (IT311 Computer Graphics):
-- Midpoint / Bresenham Line Algorithm (all slopes and directions)
+From-scratch 2D rasterization algorithms (Computer Graphics):
+- Midpoint / Bresenham Line Algorithm
 - Bresenham (Midpoint) Circle Algorithm (integer version)
 - Midpoint Ellipse Algorithm (Region 1 & Region 2, integer version)
 """
@@ -9,13 +9,12 @@ From-scratch 2D rasterization algorithms (IT311 Computer Graphics):
 def bresenham_line(xs, ys, xe, ye):
     """
     Midpoint Line Drawing Algorithm (integer version).
-    Uses |dx| and |dy| with step directions so the exact lecture formulas
-    work for all slopes and line directions (all 8 octants).
+    Uses |dx| and |dy| with step directions.
     """
     xs, ys = int(round(xs)), int(round(ys))
     xe, ye = int(round(xe)), int(round(ye))
 
-    # Magnitudes of delta x and delta y, plus direction of movement (+1 or -1)
+    # Calculating delta x, delta y, and direction of movement (+1 or -1)
     dx = abs(xe - xs)
     dy = abs(ye - ys)
     step_x = 1 if xe >= xs else -1
@@ -26,10 +25,10 @@ def bresenham_line(xs, ys, xe, ye):
 
     # Case 1: |slope| <= 1  ->  drive on x
     if dx >= dy:
-        # Initial d = dx - 2*dy (multiplied by 2 to avoid 1/2)
+        # Initial d = dx - 2*dy
         d = dx - 2 * dy
-        change1 = 2 * (dx - dy)  # Used when d < 0 (y moves)
-        change2 = -2 * dy        # Used when d >= 0 (y stays)
+        change1 = 2 * (dx - dy)  # Used when d < 0
+        change2 = -2 * dy        # Used when d >= 0
 
         while x != xe:
             if d < 0:
@@ -42,10 +41,10 @@ def bresenham_line(xs, ys, xe, ye):
 
     # Case 2: |slope| > 1  ->  drive on y
     else:
-        # Initial d = 2*dx - dy (multiplied by 2 to avoid 1/2)
+        # Initial d = 2*dx - dy
         d = 2 * dx - dy
-        change1 = 2 * (dx - dy)  # Used when d > 0 (x moves)
-        change2 = 2 * dx         # Used when d <= 0 (x stays)
+        change1 = 2 * (dx - dy)  # Used when d > 0
+        change2 = 2 * dx         # Used when d <= 0
 
         while y != ye:
             if d > 0:
@@ -73,7 +72,7 @@ def midpoint_circle(cx, cy, R):
     x = 0
     y = R
 
-    # Initial decision value: 5/4 - R -> drop 1/4 for pure integer math
+    # Initial decision value: 5/4 - R -> 1 - R for pure integer math
     d = 1 - R
 
     while x <= y:

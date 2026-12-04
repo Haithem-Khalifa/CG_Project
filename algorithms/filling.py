@@ -1,6 +1,6 @@
 """
-From-scratch Scan-Line Filling Algorithms (IT311 Chapter 5):
-- Flat Convex Polygon Fill (3-pass edge table + DDA)
+From-scratch Scan-Line Filling Algorithms :
+- Flat Convex Polygon Fill
 - Gouraud Shading (linear color interpolation along edges and scan lines)
 """
 
